@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Text Summarizer Lite</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background-color: var(--surface);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            width: 100%;
+            max-width: 600px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            color: var(--text);
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 1rem;
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 1rem;
+            resize: vertical;
+            margin-bottom: 1rem;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+
+        button {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .result-container {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            min-height: 80px;
+            border: 1px dashed rgba(255, 255, 255, 0.2);
+        }
+
+        .result-container.has-content {
+            border-style: solid;
+            border-color: var(--primary);
+        }
+
+        .result-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        #result {
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>AI Text Summarizer</h1>
+        <textarea id="text" placeholder="Paste your text here to summarize..."></textarea>
+        <button id="summarizeBtn" onclick="send()">Summarize</button>
+        <div class="loading" id="loading">Generating summary...</div>
+
+        <div class="result-container" id="resultContainer">
+            <span class="result-label">Summary:</span>
+            <p id="result"></p>
+        </div>
+    </div>
+
+    <script>
+        async function send() {
+            const text = document.getElementById("text").value;
+            const btn = document.getElementById("summarizeBtn");
+            const loading = document.getElementById("loading");
+            const resultElement = document.getElementById("result");
+            const resultContainer = document.getElementById("resultContainer");
+
+            if (!text.trim()) {
+                alert("Please enter some text to summarize.");
+                return;
+            }
+
+            // UI updates for loading state
+            btn.disabled = true;
+            loading.style.display = "block";
+            resultElement.innerText = "";
+            resultContainer.classList.remove("has-content");
+
+            try {
+                // IMPORTANT: Replace 'http://127.0.0.1:8000' with 'http://your-ec2-ip:8000' when deploying to EC2
+                const API_URL = "http://54.123.45.67:8000";
+
+                let res = await fetch(`${API_URL}/summarize?text=${encodeURIComponent(text)}`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    }
+                });
+
+                if (!res.ok) {
+                    throw new Error(`HTTP error! status: ${res.status}`);
+                }
+
+                let data = await res.json();
+
+                resultElement.innerText = data.summary;
+                resultContainer.classList.add("has-content");
+            } catch (error) {
+                console.error("Error:", error);
+                resultElement.innerText = "Error generating summary. Make sure the backend is running.";
+                resultElement.style.color = "#ef4444";
+            } finally {
+                btn.disabled = false;
+                loading.style.display = "none";
+            }
+        }
+    </script>
+</body>
+
+</html>
